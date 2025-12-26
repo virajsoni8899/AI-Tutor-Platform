@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <title>Unity WebGL Player | uLipSync</title>
+    <link rel="shortcut icon" href="TemplateData/favicon.ico">
+    <link rel="stylesheet" href="TemplateData/style.css">
+    <style>
+      html, body { height:100%; margin:0; background:#000; }
+      #unity-container { position:relative; width:100%; height:100%; }
+      #unity-canvas { width:100% !important; height:100% !important; display:block; }
+      #unity-footer { display:none; }
+      #unity-loading-bar { position:absolute; left:0; right:0; bottom:20px; margin:auto; }
+    </style>
+  </head>
+  <body>
+    <div id="unity-container" class="unity-desktop">
+      <canvas id="unity-canvas" width=960 height=600 tabindex="-1"></canvas>
+      <div id="unity-loading-bar">
+        <div id="unity-logo"></div>
+        <div id="unity-progress-bar-empty">
+          <div id="unity-progress-bar-full"></div>
+        </div>
+      </div>
+      <div id="unity-warning"> </div>
+      <div id="unity-footer">
+        <div id="unity-webgl-logo"></div>
+        <div id="unity-fullscreen-button"></div>
+        <div id="unity-build-title">uLipSync</div>
+      </div>
+    </div>
+    <audio id="tts-audio" preload="auto" style="display:none"></audio>
+    <div id="audio-unlock-overlay" style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.35); color:#fff; font-weight:700; font-size:14px; cursor:pointer;">
+      Click to enable avatar audio
+    </div>
+    <script>
+      var container = document.querySelector("#unity-container");
+      var canvas = document.querySelector("#unity-canvas");
+      var loadingBar = document.querySelector("#unity-loading-bar");
+      var progressBarFull = document.querySelector("#unity-progress-bar-full");
+      var fullscreenButton = document.querySelector("#unity-fullscreen-button");
+      var warningBanner = document.querySelector("#unity-warning");
+
+      // Shows a temporary message banner/ribbon for a few seconds, or
+      // a permanent error message on top of the canvas if type=='error'.
+      // If type=='warning', a yellow highlight color is used.
+      // Modify or remove this function to customize the visually presented
+      // way that non-critical warnings and error messages are presented to the
+      // user.
+      function unityShowBanner(msg, type) {
+        function updateBannerVisibility() {
+          warningBanner.style.display = warningBanner.children.length ? 'block' : 'none';
+        }
+        var div = document.createElement('div');
+        div.innerHTML = msg;
+        warningBanner.appendChild(div);
+        if (type == 'error') div.style = 'background: red; padding: 10px;';
+        else {
+          if (type == 'warning') div.style = 'background: yellow; padding: 10px;';
+          setTimeout(function() {
+            warningBanner.removeChild(div);
+            updateBannerVisibility();
+          }, 5000);
+        }
+        updateBannerVisibility();
+      }
+
+      var buildUrl = "Build";
+      var loaderUrl = buildUrl + "/WebGL.loader.js";
+      var config = {
+        dataUrl: buildUrl + "/WebGL.data.gz",
+        frameworkUrl: buildUrl + "/WebGL.framework.js.gz",
+        codeUrl: buildUrl + "/WebGL.wasm.gz",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "hecomi",
+        productName: "uLipSync",
+        productVersion: "1",
+        showBanner: unityShowBanner,
+      };
+
+      // By default, Unity keeps WebGL canvas render target size matched with
+      // the DOM size of the canvas element (scaled by window.devicePixelRatio)
+      // Set this to false if you want to decouple this synchronization from
+      // happening inside the engine, and you would instead like to size up
+      // the canvas DOM size and WebGL render target sizes yourself.
+      // config.matchWebGLToCanvasSize = false;
+
+      // If you would like all file writes inside Unity Application.persistentDataPath
+      // directory to automatically persist so that the contents are remembered when
+      // the user revisits the site the next time, uncomment the following line:
+      // config.autoSyncPersistentDataPath = true;
+      // This autosyncing is currently not the default behavior to avoid regressing
+      // existing user projects that might rely on the earlier manual
+      // JS_FileSystem_Sync() behavior, but in future Unity version, this will be
+      // expected to change.
+
+      if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
+        // Mobile device style: fill the whole browser client area with the game canvas:
+
+        var meta = document.createElement('meta');
+        meta.name = 'viewport';
+        meta.content = 'width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes';
+        document.getElementsByTagName('head')[0].appendChild(meta);
+        container.className = "unity-mobile";
+        canvas.className = "unity-mobile";
+
+        // To lower canvas resolution on mobile devices to gain some
+        // performance, uncomment the following line:
+        // config.devicePixelRatio = 1;
+
+
+      } else {
+        // Desktop style: stretch to fill iframe/container
+        container.style.width = "100%";
+        container.style.height = "100%";
+        canvas.style.width = "100%";
+        canvas.style.height = "100%";
+      }
+
+      loadingBar.style.display = "block";
+
+      var script = document.createElement("script");
+      script.src = loaderUrl;
+      script.onload = () => {
+        createUnityInstance(canvas, config, (progress) => {
+          progressBarFull.style.width = 100 * progress + "%";
+        }).then((unityInstance) => {
+          try { window.unityInstance = unityInstance; } catch {}
+          loadingBar.style.display = "none";
+          fullscreenButton.onclick = () => {
+            unityInstance.SetFullscreen(1);
+          };
+          
+          // Send ready message to parent
+          try { 
+            parent && parent.postMessage({ type: 'avatar_ready' }, '*'); 
+            console.log('[avatar] ready posted'); 
+          } catch {}
+        }).catch((message) => {
+          alert(message);
+        });
+      };
+
+      document.body.appendChild(script);
+
+      // Simple bridge: forward to Unity C# via SendMessage when parent posts { type: 'tts_play', url }
+      (function(){
+        const el = document.getElementById('tts-audio');
+        const overlay = document.getElementById('audio-unlock-overlay');
+        let unlocked = false;
+        let pendingUrl = '';
+        function unlock(){
+          if (unlocked) return; unlocked = true;
+          // Attempt to resume Unity's AudioContext as well
+          try { window.unityInstance?.Module?.resumeAudioContext?.(); } catch {}
+          try { window.unityInstance?.Module?.SDL2?.audioContext?.resume?.(); } catch {}
+          // Keep HTMLAudio warm-up to satisfy browser policy
+          try { el.muted = true; } catch {}
+          try { el.play().catch(()=>{}); } catch {}
+          try { el.pause(); el.currentTime = 0; } catch {}
+          try { overlay.style.display = 'none'; } catch {}
+          console.log('[avatar] audio unlocked');
+          if (pendingUrl) { const u = pendingUrl; pendingUrl = ''; playUrl(u); }
+          try { parent && parent.postMessage({ type: 'audio_unlocked' }, '*'); } catch {}
+        }
+        // Warm-up: play a silent clip at volume 0 to satisfy autoplay
+        try {
+          el.muted = true; el.volume = 0.0; el.loop = true;
+          // 0.1s silent WAV
+          el.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAAAAAAACAgICAgICAgICAgA=';
+          el.play().catch(()=>{});
+        } catch {}
+        try { overlay.addEventListener('click', unlock, { once:true }); } catch {}
+        document.addEventListener('pointerdown', unlock, { once:true });
+        document.addEventListener('keydown', unlock, { once:true });
+        document.addEventListener('touchstart', unlock, { once:true });
+
+        async function playUrl(url){
+          // Prefer Unity C# AudioSource via SendMessage to AvatarBridge
+          try {
+            if (window.unityInstance && typeof window.unityInstance.SendMessage === 'function') {
+              window.unityInstance.SendMessage('AvatarBridge', 'ReceiveTTSUrl', url);
+              console.log('[avatar] SendMessage → AvatarBridge.ReceiveTTSUrl');
+              return;
+            }
+          } catch (e) { console.warn('[avatar] SendMessage failed, falling back to <audio>', e); }
+          // Fallback: HTMLAudio in iframe
+          if (ENABLE_HTML_AUDIO_FALLBACK) {
+            try {
+                const el = document.getElementById('avatar-audio') || (() => {
+                    const a = document.createElement('audio');
+                    a.id = 'avatar-audio';
+                    a.style.display = 'none';
+                    document.body.appendChild(a);
+                    return a;
+                })();
+                el.muted = true;                      // keep muted just in case
+                el.loop = false;
+                el.src = url;
+                await el.play();
+                console.log('[avatar] (muted) HTMLAudio fallback play');
+            } catch (e1) {
+              console.warn('[avatar] fallback play failed', e1);
+          }
+        } else {
+            console.warn('[avatar] Unity not ready; skipping fallback by design.');
+        }
+      }
+
+        window.addEventListener('message', (ev) => {
+          try {
+            const data = ev.data || {};
+            if (data.type === 'unlock_audio') { unlock(); return; }
+            if (data.type === 'tts_play' && typeof data.url === 'string') {
+              console.log('[avatar] tts_play received');
+              if (!unlocked) { pendingUrl = data.url; try { overlay.style.display = 'flex'; } catch {} ; return; }
+              playUrl(data.url);
+              return;
+            }
+            if (data.type === 'tts_stop') {
+              try { el.pause(); el.currentTime = 0; } catch {}
+              return;
+            }
+          } catch {}
+        });
+        
+        // Send ready message to parent when script loads
+        try { 
+          parent && parent.postMessage({ type: 'avatar_ready' }, '*'); 
+          console.log('[avatar] ready posted on script load'); 
+        } catch {}
+      })();
+
+    </script>
+  </body>
+</html>

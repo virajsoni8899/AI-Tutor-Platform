@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Tutor — Premium</title>
+    <meta name="theme-color" content="#0b0c10" />
+    <meta name="description" content="Premium AI Tutor with streaming chat, voice, and avatar-ready UI." />
+    <!-- Preload Unity WebGL loader and wasm for faster avatar startup -->
+    <link rel="preload" as="script" href="/WebGL/Build/WebGL.loader.js" />
+    <link rel="preload" as="fetch" href="/WebGL/Build/WebGL.framework.js.gz" crossorigin />
+    <link rel="preload" as="fetch" href="/WebGL/Build/WebGL.data.gz" crossorigin />
+    <link rel="preload" as="fetch" href="/WebGL/Build/WebGL.wasm.gz" crossorigin />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

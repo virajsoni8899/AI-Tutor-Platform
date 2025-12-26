@@ -1,0 +1,117 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+venv/
+ENV/
+env/
+.venv
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+app.db
+backend/app.db
+backend/data/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+backend/.env
+frontend/.env
+frontend/.env.local
+
+# API Keys and Secrets
+backend/keys/
+*.json
+!package.json
+!package-lock.json
+!tsconfig.json
+!vite.config.js
+!eslint.config.js
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Logs
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+frontend/*.local
+frontend/.vite/
+
+# Audio files (generated)
+backend/static/audio/
+static/audio/
+AUDIO_DIR/
+temp_audio/
+*.wav
+*.mp3
+*.ogg
+*.flac
+!backend/prompts/*.wav
+
+# OS
+Thumbs.db
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.hypothesis/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# Unity/WebGL (keep the build but ignore large files if needed)
+# Uncomment if you want to ignore WebGL builds
+# frontend/public/WebGL/Build/*.gz
+# frontend/public/WebGL/Build/*.wasm
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.cache
+

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Unity Audio Bridge</title>
+</head>
+<body>
+    <h1>Unity Audio Bridge Test</h1>
+    <button onclick="testSendMessage()">Test SendMessage to Unity</button>
+    <button onclick="testDirectAudio()">Test Direct Audio</button>
+    <div id="status"></div>
+    
+    <script>
+        function log(msg) {
+            document.getElementById('status').innerHTML += '<p>' + msg + '</p>';
+            console.log(msg);
+        }
+        
+        function testSendMessage() {
+            try {
+                if (window.unityInstance && typeof window.unityInstance.SendMessage === 'function') {
+                    // Test with a sample audio URL
+                    const testUrl = 'https://www.soundjay.com/misc/sounds/bell-ringing-05.wav';
+                    window.unityInstance.SendMessage('AvatarBridge', 'ReceiveTTSUrl', testUrl);
+                    log('✅ SendMessage called successfully');
+                } else {
+                    log('❌ Unity instance or SendMessage not available');
+                }
+            } catch (e) {
+                log('❌ SendMessage failed: ' + e.message);
+            }
+        }
+        
+        function testDirectAudio() {
+            try {
+                const audio = new Audio('https://www.soundjay.com/misc/sounds/bell-ringing-05.wav');
+                audio.play().then(() => {
+                    log('✅ Direct audio play successful');
+                }).catch(e => {
+                    log('❌ Direct audio play failed: ' + e.message);
+                });
+            } catch (e) {
+                log('❌ Direct audio creation failed: ' + e.message);
+            }
+        }
+        
+        // Check Unity instance status
+        setInterval(() => {
+            if (window.unityInstance) {
+                log('Unity instance available: ' + typeof window.unityInstance.SendMessage);
+            }
+        }, 2000);
+    </script>
+</body>
+</html>
